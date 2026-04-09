@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сервис Связь — Удалённая работа с поддержкой</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800;900&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            orange: {
+              main: '#FF6B00',
+              light: '#FF8500',
+              glow: '#FF6B0033',
+            },
+            dark: {
+              bg: '#0F0F0F',
+              card: '#181818',
+              border: '#2A2A2A',
+            }
+          },
+          fontFamily: {
+            display: ['Unbounded', 'sans-serif'],
+            body: ['Onest', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --orange: #FF6B00;
+      --orange-light: #FF8500;
+      --orange-glow: rgba(255, 107, 0, 0.18);
+      --bg: #0F0F0F;
+      --card: #181818;
+      --border: #2A2A2A;
+      --text: #F0EDE8;
+      --muted: #9A9490;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Onest', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+    }
+
+    /* ── Sticky Header ── */
+    #site-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(15,15,15,0.85);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 0.3s;
+    }
+    #site-header.scrolled { box-shadow: 0 4px 40px rgba(255,107,0,0.08); }
+
+    /* ── Orange glow button ── */
+    .btn-orange {
+      background: var(--orange);
+      color: #fff;
+      font-family: 'Unbounded', sans-serif;
+      font-weight: 700;
+      border-radius: 12px;
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+      box-shadow: 0 0 0 0 var(--orange-glow);
+    }
+    .btn-orange:hover {
+      background: var(--orange-light);
+      box-shadow: 0 0 28px 6px var(--orange-glow);
+      transform: translateY(-1px);
+    }
+    .btn-orange:active { transform: translateY(0); }
+
+    /* ── Cards ── */
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+    }
+    .feature-card:hover {
+      border-color: var(--orange);
+      box-shadow: 0 0 32px var(--orange-glow);
+      transform: translateY(-4px);
+    }
+
+    /* ── Icon badge ── */
+    .icon-badge {
+      width: 44px; height: 44px;
+      background: var(--orange-glow);
+      border: 1px solid var(--orange);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-badge svg { color: var(--orange); }
+
+    /* ── Stat number ── */
+    .stat-number {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--orange);
+      line-height: 1;
+    }
+
+    /* ── Carousel ── */
+    .carousel-track {
+      display: flex;
+      gap: 20px;
+      animation: scroll-left 28s linear infinite;
+      width: max-content;
+    }
+    .carousel-track:hover { animation-play-state: paused; }
+    @keyframes scroll-left {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .review-card {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      transition: border-color 0.2s;
+    }
+    .review-card:hover { border-color: var(--orange); }
+
+    /* ── Steps connector ── */
+    .step-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, var(--orange), transparent);
+      margin-top: 22px;
+    }
+
+    /* ── Form inputs ── */
+    .form-input {
+      background: #1E1E1E;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Onest', sans-serif;
+      font-size: 1rem;
+      padding: 16px 20px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input::placeholder { color: var(--muted); }
+    .form-input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px var(--orange-glow);
+    }
+
+    /* ── Hero radial glow ── */
+    .hero-glow {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -60%);
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(255,107,0,0.13) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Section fade-in ── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(36px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Nav link ── */
+    .nav-link {
+      color: var(--muted);
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: var(--text); }
+
+    /* ── Orange underline heading ── */
+    .section-title {
+      font-family: 'Unbounded', sans-serif;
+      font-weight: 800;
+      position: relative;
+      display: inline-block;
+    }
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -6px; left: 0;
+      width: 48px; height: 3px;
+      background: var(--orange);
+      border-radius: 2px;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── Step number ── */
+    .step-num {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--orange-glow);
+      border: 2px solid var(--orange);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Unbounded', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--orange);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════ HEADER ══════════════════════ -->
+<header id="site-header">
+  <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+    <!-- Logo -->
+    <a href="#" class="flex items-center gap-2 shrink-0">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--orange)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.1 1.18a2 2 0 012-.22l3 .3a2 2 0 011.72 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6 9a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+      </div>
+      <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:1.05rem;color:var(--text)">Сервис<span style="color:var(--orange)">Связь</span></span>
+    </a>
+
+    <!-- Nav (desktop) -->
+    <nav class="hidden md:flex items-center gap-7">
+      <a href="#about" class="nav-link">О компании</a>
+      <a href="#how" class="nav-link">Как работает</a>
+      <a href="#reviews" class="nav-link">Отзывы</a>
+      <a href="#form" class="nav-link">Вакансии</a>
+    </nav>
+
+    <!-- Sticky CTA -->
+    <a href="#form" class="btn-orange text-sm px-5 py-3 shrink-0" style="font-size:0.82rem">
+      Оставить заявку →
+    </a>
+  </div>
+</header>
+
+<!-- ══════════════════════ HERO ══════════════════════ -->
+<section class="relative min-h-screen flex flex-col items-center justify-center text-center px-5 pt-24 pb-16 overflow-hidden">
+  <div class="hero-glow"></div>
+
+  <div class="relative z-10 max-w-4xl mx-auto fade-up">
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm mb-8" style="background:var(--orange-glow);border:1px solid var(--orange);color:var(--orange);font-family:'Onest',sans-serif">
+      <span class="w-2 h-2 rounded-full animate-pulse" style="background:var(--orange)"></span>
+      100+ проверенных вакансий · поддержка 24/7
+    </div>
+
+    <h1 style="font-family:'Unbounded',sans-serif;font-weight:900;font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.1;color:#F5F0E8;letter-spacing:-0.02em" class="mb-6">
+      Удалённая работа —<br>
+      <span style="color:var(--orange)">с поддержкой</span> и без стресса
+    </h1>
+
+    <p class="text-lg mb-10" style="color:var(--muted);max-width:560px;margin-left:auto;margin-right:auto;line-height:1.7">
+      Находим под вас вакансии, помогаем стартовать и растём вместе. Всё — в одном месте.
+    </p>
+
+    <!-- 3 feature pills -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 text-left">
+      <div class="feature-card p-5 flex gap-3 items-start">
+        <div class="icon-badge">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <div>
+          <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.82rem;color:var(--text)" class="mb-1">Подбор под ваш опыт</div>
+          <div style="font-size:0.8rem;color:var(--muted)">Подберём вакансию именно под вас.</div>
+        </div>
+      </div>
+      <div class="feature-card p-5 flex gap-3 items-start">
+        <div class="icon-badge">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <div>
+          <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.82rem;color:var(--text)" class="mb-1">Старт за 1–2 дня</div>
+          <div style="font-size:0.8rem;color:var(--muted)">Короткое обучение и выход без бюрократии.</div>
+        </div>
+      </div>
+      <div class="feature-card p-5 flex gap-3 items-start">
+        <div class="icon-badge">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.82rem;color:var(--text)" class="mb-1">Гибкий график</div>
+          <div style="font-size:0.8rem;color:var(--muted)">Дневные, вечерние или комбинируйте.</div>
+        </div>
+      </div>
+    </div>
+
+    <a href="#form" class="btn-orange inline-flex items-center gap-3 px-10 py-5 text-base" style="border-radius:16px;font-size:1rem">
+      Начать подбор →
+    </a>
+  </div>
+
+  <!-- Scroll arrow -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+    <div class="w-10 h-10 rounded-full border flex items-center justify-center" style="border-color:var(--border)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ О КОМПАНИИ ══════════════════════ -->
+<section id="about" class="py-24 px-5">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-14 fade-up">
+      <h2 class="section-title text-3xl md:text-4xl mb-4" style="font-size:clamp(1.8rem,4vw,2.8rem)">О компании</h2>
+      <p class="mt-6 text-lg" style="color:var(--muted);max-width:580px;margin-left:auto;margin-right:auto">
+        Мы — Сервис Связь. Помогаем выходить на удалённую работу быстрее, надёжнее и с поддержкой на каждом этапе.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 fade-up">
+      <!-- Card 1 -->
+      <div class="feature-card p-8">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="icon-badge">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.9rem">Работаем с 2021 года</span>
+        </div>
+        <p style="color:var(--muted);font-size:0.9rem;line-height:1.65" class="mb-5">Сотни закрытых вакансий и отточенные воронки под разные роли — от чат-менеджеров до закупок.</p>
+        <div class="stat-number">4+ <span style="font-size:1rem;font-weight:500;color:var(--muted)">лет на рынке</span></div>
+      </div>
+      <!-- Card 2 -->
+      <div class="feature-card p-8">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="icon-badge">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+          <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.9rem">Проверенные партнёры</span>
+        </div>
+        <p style="color:var(--muted);font-size:0.9rem;line-height:1.65" class="mb-5">Работаем только с верифицированными работодателями — фиксируем условия и сроки выплат.</p>
+        <div class="stat-number">100+ <span style="font-size:1rem;font-weight:500;color:var(--muted)">активных вакансий</span></div>
+      </div>
+      <!-- Card 3 -->
+      <div class="feature-card p-8">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="icon-badge">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.9rem">Поддержка 24/7</span>
+        </div>
+        <p style="color:var(--muted);font-size:0.9rem;line-height:1.65" class="mb-5">Личный менеджер и база знаний — от старта до первых выплат и роста по ставке.</p>
+        <div class="stat-number">≤ 10 <span style="font-size:1rem;font-weight:500;color:var(--muted)">мин среднее время ответа</span></div>
+      </div>
+      <!-- Card 4 -->
+      <div class="feature-card p-8">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="icon-badge">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          </div>
+          <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.9rem">Чёткие условия выплат</span>
+        </div>
+        <p style="color:var(--muted);font-size:0.9rem;line-height:1.65" class="mb-5">Фиксируем договорённости: ставка, график, даты перечислений. Никаких «скрытых» условий.</p>
+        <div class="stat-number">97% <span style="font-size:1rem;font-weight:500;color:var(--muted)">довольных соискателей</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ КАК ЭТО РАБОТАЕТ ══════════════════════ -->
+<section id="how" class="py-24 px-5" style="background:linear-gradient(180deg,var(--bg) 0%,#111 50%,var(--bg) 100%)">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-16 fade-up">
+      <h2 class="section-title" style="font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem)">Как это работает</h2>
+      <p class="mt-6" style="color:var(--muted);max-width:480px;margin-left:auto;margin-right:auto">
+        От первого шага до первой зарплаты — за 1–5 дней
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 fade-up">
+      <!-- Step 1 -->
+      <div class="text-center">
+        <div class="step-num mx-auto mb-5">1</div>
+        <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.85rem;color:var(--text)" class="mb-2">Оставьте заявку</div>
+        <p style="font-size:0.82rem;color:var(--muted);line-height:1.6">Заполните анкету — это займёт 2 минуты.</p>
+      </div>
+      <!-- Arrow -->
+      <div class="hidden md:flex items-start pt-6 px-2">
+        <div class="step-line"></div>
+      </div>
+      <!-- Step 2 -->
+      <div class="text-center">
+        <div class="step-num mx-auto mb-5">2</div>
+        <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.85rem;color:var(--text)" class="mb-2">Менеджер свяжется</div>
+        <p style="font-size:0.82rem;color:var(--muted);line-height:1.6">Разберём ваш опыт и подберём подходящие вакансии.</p>
+      </div>
+      <!-- Arrow -->
+      <div class="hidden md:flex items-start pt-6 px-2">
+        <div class="step-line"></div>
+      </div>
+      <!-- Step 3 -->
+      <div class="text-center">
+        <div class="step-num mx-auto mb-5">3</div>
+        <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.85rem;color:var(--text)" class="mb-2">Короткое обучение</div>
+        <p style="font-size:0.82rem;color:var(--muted);line-height:1.6">Шаблоны, скрипты и первая задача без бюрократии.</p>
+      </div>
+      <!-- Arrow -->
+      <div class="hidden md:flex items-start pt-6 px-2">
+        <div class="step-line"></div>
+      </div>
+      <!-- Step 4 -->
+      <div class="text-center">
+        <div class="step-num mx-auto mb-5">4</div>
+        <div style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.85rem;color:var(--text)" class="mb-2">Первая выплата</div>
+        <p style="font-size:0.82rem;color:var(--muted);line-height:1.6">Прозрачные условия. Оплата в срок. Рост по ставке.</p>
+      </div>
+    </div>
+
+    <!-- Mobile steps (linear) -->
+    <div class="md:hidden mt-2 flex flex-col items-center gap-2">
+      <div class="w-px h-6" style="background:var(--border)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ ОТЗЫВЫ ══════════════════════ -->
+<section id="reviews" class="py-24 overflow-hidden">
+  <div class="max-w-6xl mx-auto px-5 mb-12 text-center fade-up">
+    <h2 class="section-title" style="font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem)">Отзывы сотрудников</h2>
+    <p class="mt-6" style="color:var(--muted)">Как они начинали и чем довольны сейчас</p>
+  </div>
+
+  <!-- Carousel -->
+  <div class="overflow-hidden" style="mask-image:linear-gradient(to right,transparent,black 10%,black 90%,transparent)">
+    <div class="carousel-track">
+      <!-- Cards × 2 for seamless loop -->
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ЕИ</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Елена Иванкова</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Чат-менеджер</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Вышла через два дня после анкеты. Шаблоны — всё дали. График удобный, выплаты вовремя.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ДО</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Дмитрий Орлов</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Тестировщик (QA)</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Научили заводить баги и делать регрессы. Можно совмещать с учёбой. Остался работать дальше.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ЕМ</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Екатерина Манаева</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Закупщик</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Понравилась прозрачность: условия, ставки, сроки — всё фиксируется заранее. Никаких сюрпризов.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ИС</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Илья Смирнов</div>
+            <div style="font-size:0.75rem;color:var(--muted)">SMM-специалист</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Классная команда, реальный рост по ставке. За 3 месяца вырос на 40%. Рекомендую всем.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">АК</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Анна Козлова</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Оператор данных</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Искала работу из декрета. Менеджер помог разобраться быстро. Уже третий месяц стабильно работаю.</p>
+      </div>
+      <!-- Duplicate for seamless loop -->
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ЕИ</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Елена Иванкова</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Чат-менеджер</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Вышла через два дня после анкеты. Шаблоны — всё дали. График удобный, выплаты вовремя.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ДО</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Дмитрий Орлов</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Тестировщик (QA)</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Научили заводить баги и делать регрессы. Можно совмещать с учёбой. Остался работать дальше.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ЕМ</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Екатерина Манаева</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Закупщик</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Понравилась прозрачность: условия, ставки, сроки — всё фиксируется заранее. Никаких сюрпризов.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">ИС</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Илья Смирнов</div>
+            <div style="font-size:0.75rem;color:var(--muted)">SMM-специалист</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Классная команда, реальный рост по ставке. За 3 месяца вырос на 40%. Рекомендую всем.</p>
+      </div>
+      <div class="review-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background:var(--orange-glow);color:var(--orange)">АК</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">Анна Козлова</div>
+            <div style="font-size:0.75rem;color:var(--muted)">Оператор данных</div>
+          </div>
+        </div>
+        <div class="flex gap-1 mb-3">⭐⭐⭐⭐⭐</div>
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.6">Искала работу из декрета. Менеджер помог разобраться быстро. Уже третий месяц стабильно работаю.</p>
+      </div>
+    </div>
+  </div>
+  <p class="text-center mt-6" style="font-size:0.78rem;color:var(--muted)">Лента листается автоматически. Задержите, наведя курсор.</p>
+</section>
+
+<!-- ══════════════════════ ФОРМА ══════════════════════ -->
+<section id="form" class="py-28 px-5 relative overflow-hidden">
+  <!-- Glow bg -->
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(255,107,0,0.09) 0%,transparent 70%);pointer-events:none"></div>
+
+  <div class="max-w-2xl mx-auto relative z-10">
+    <div class="text-center mb-12 fade-up">
+      <h2 class="section-title" style="font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem)">Анкета кандидата</h2>
+      <p class="mt-6" style="color:var(--muted)">
+        Заполните данные — добавим вас в очередь подбора и пришлём ближайшие вакансии.
+      </p>
+    </div>
+
+    <div class="feature-card p-8 md:p-10 fade-up" style="border-color:rgba(255,107,0,0.2)">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:500;display:block;margin-bottom:6px">ФИО</label>
+          <input type="text" placeholder="Иванова Мария Сергеевна" class="form-input" />
+        </div>
+        <div>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:500;display:block;margin-bottom:6px">Номер телефона</label>
+          <input type="tel" placeholder="+7 (999) 000-00-00" class="form-input" />
+        </div>
+        <div>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:500;display:block;margin-bottom:6px">Электронная почта</label>
+          <input type="email" placeholder="your@email.com" class="form-input" />
+        </div>
+        <div>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:500;display:block;margin-bottom:6px">Username в Telegram</label>
+          <input type="text" placeholder="@username" class="form-input" />
+        </div>
+      </div>
+
+      <button onclick="handleSubmit(this)" class="btn-orange w-full py-5 text-base mt-2" style="border-radius:14px;font-size:1rem">
+        Отправить анкету →
+      </button>
+      <p class="text-center mt-4" style="font-size:0.75rem;color:var(--muted)">
+        Нажимая «Отправить», вы соглашаетесь с обработкой персональных данных.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ FOOTER ══════════════════════ -->
+<footer style="border-top:1px solid var(--border);padding:40px 20px">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:var(--orange)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.1 1.18a2 2 0 012-.22l3 .3a2 2 0 011.72 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6 9a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+      </div>
+      <span style="font-family:'Unbounded',sans-serif;font-weight:700;font-size:0.95rem">Сервис<span style="color:var(--orange)">Связь</span></span>
+    </div>
+    <div class="flex gap-6">
+      <a href="#about" class="nav-link">О компании</a>
+      <a href="#how" class="nav-link">Как работает</a>
+      <a href="#reviews" class="nav-link">Отзывы</a>
+      <a href="#form" class="nav-link">Оставить заявку</a>
+    </div>
+    <p style="font-size:0.8rem;color:var(--muted)">© 2025 Сервис Связь. Все права защищены.</p>
+  </div>
+</footer>
+
+<!-- ══════════════════════ JS ══════════════════════ -->
+<script>
+  // Sticky header shadow
+  const header = document.getElementById('site-header');
+  window.addEventListener('scroll', () => {
+    header.classList.toggle('scrolled', window.scrollY > 20);
+  });
+
+  // Intersection observer for fade-up
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // Trigger hero fade immediately
+  setTimeout(() => {
+    document.querySelectorAll('.fade-up').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight) el.classList.add('visible');
+    });
+  }, 100);
+
+  // Form submit
+  function handleSubmit(btn) {
+    const inputs = btn.closest('.feature-card').querySelectorAll('input');
+    let valid = true;
+    inputs.forEach(inp => {
+      if (!inp.value.trim()) {
+        inp.style.borderColor = '#ff4444';
+        valid = false;
+      } else {
+        inp.style.borderColor = '';
+      }
+    });
+    if (!valid) return;
+
+    btn.textContent = '✓ Заявка отправлена!';
+    btn.style.background = '#22c55e';
+    btn.disabled = true;
+
+    inputs.forEach(inp => inp.value = '');
+  }
+</script>
+</body>
+</html>
